@@ -1,5 +1,5 @@
 /* سكينة — service worker: التطبيق كله محلي، يشتغل بدون إنترنت */
-var CACHE = 'sakina-v10';
+var CACHE = 'sakina-v11';
 var ASSETS = [
   './',
   './index.html',

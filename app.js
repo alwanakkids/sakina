@@ -282,7 +282,20 @@
         '<div class="row"><div><div style="font-weight:600;font-size:16px">' + sec.title + '</div>' +
         '<div class="small muted">' + sec.when + '</div></div><span class="badge">' + p.done + '/' + p.total + '</span></div>' +
         '<div class="progress"><i style="width:' + p.pct + '%"></i></div></a>';
-    }).join('');
+    }).join('') +
+      '<a class="card" href="#/duas" style="text-decoration:none;color:inherit;display:block">' +
+      '<div class="row"><div><div style="font-weight:600;font-size:16px">أدعية مختارة</div>' +
+      '<div class="small muted">من القرآن والسنة — مع مصدر كل دعاء</div></div><span class="badge">' + S.DUAS.reduce(function (a, c) { return a + c.items.length; }, 0) + '</span></div></a>';
+  }
+
+  function duasView() {
+    view.innerHTML = '<a class="back" href="#/adhkar">› الأذكار</a>' +
+      S.DUAS.map(function (c) {
+        return '<h2 class="section">' + c.cat + '</h2>' + c.items.map(function (it) {
+          return '<div class="dhikr"><p class="txt" style="font-size:18px">' + esc(it.text) + '</p>' +
+            '<p class="note" style="margin:0">' + esc(it.src) + '</p></div>';
+        }).join('');
+      }).join('');
   }
 
   function adhkarDetail(id) {
@@ -938,6 +951,7 @@
       setTab('adhkar');
       if (parts[1]) adhkarDetail(parts[1]); else adhkarListView();
     }
+    else if (root === 'duas') { setTab('adhkar'); duasView(); }
     else if (root === 'hajj') {
       setTab('hajj');
       if (parts[1]) hajjDetail(parts[1]); else hajjListView();
