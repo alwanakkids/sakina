@@ -1,5 +1,5 @@
 /* سكينة — service worker: التطبيق كله محلي، يشتغل بدون إنترنت */
-var CACHE = 'sakina-v6';
+var CACHE = 'sakina-v8';
 var ASSETS = [
   './',
   './index.html',
@@ -41,14 +41,14 @@ self.addEventListener('fetch', function (event) {
   }
   event.respondWith(
     caches.match(req).then(function (cached) {
-      if (cached) return cached;
-      return fetch(req).then(function (res) {
+      var network = fetch(req).then(function (res) {
         if (res && res.ok && res.type === 'basic') {
           var copy = res.clone();
           caches.open(CACHE).then(function (c) { c.put(req, copy); });
         }
         return res;
       }).catch(function () { return cached; });
+      return cached || network;
     })
   );
 });
