@@ -179,3 +179,5 @@ SAKINA.DUAS = [
     ]
   }
 ];
+
+SAKINA.ZAKAT = { goldNisabG: 85, silverNisabG: 595, rate: 0.025 };

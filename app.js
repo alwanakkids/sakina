@@ -263,6 +263,7 @@
         '<a class="tile" href="#/qibla"><span class="ti"><svg class="i"><use href="#i-compass"/></svg></span><span class="tt">القبلة</span><span class="ts">اتجاه الكعبة من مكانك</span></a>' +
         '<a class="tile" href="#/tasbih"><span class="ti"><svg class="i"><use href="#i-beads"/></svg></span><span class="tt">المسبحة</span><span class="ts">عدّ التسبيح</span></a>' +
       '</div>' +
+      '<a class="tile" href="#/zakat" style="margin-top:10px;flex-direction:row;align-items:center;gap:12px"><span class="ti"><svg class="i"><use href="#i-compass"/></svg></span><span><span class="tt">حساب الزكاة</span><span class="ts" style="display:block">ذهب وفضة ونقد — والنصاب</span></span></a>' +
       '<p class="footnote">المواقيت محسوبة على الجهاز من إحداثيات المدينة، بدون إنترنت. تأكد من مسجدك لو الفرق دقيقة أو دقيقتين.</p>';
 
     var cd = document.getElementById('cd');
@@ -280,7 +281,7 @@
       var p = sectionProgress(sec);
       return '<a class="card" href="#/adhkar/' + sec.id + '" style="text-decoration:none;color:inherit;display:block">' +
         '<div class="row"><div><div style="font-weight:600;font-size:16px">' + sec.title + '</div>' +
-        '<div class="small muted">' + sec.when + '</div></div><span class="badge">' + p.done + '/' + p.total + '</span></div>' +
+        '<div class="small muted">' + sec.when + '</div></div><span class="badge">' + p.total + ' ذكر</span></div>' +
         '<div class="progress"><i style="width:' + p.pct + '%"></i></div></a>';
     }).join('') +
       '<a class="card" href="#/duas" style="text-decoration:none;color:inherit;display:block">' +
@@ -478,6 +479,7 @@
       '<div class="list">' +
         '<a class="item" href="#/qibla"><span class="num"><svg class="i" style="width:16px;height:16px"><use href="#i-compass"/></svg></span><span class="body"><b>اتجاه القبلة</b><p>من إحداثيات مكانك</p></span><span class="chev">‹</span></a>' +
         '<a class="item" href="#/tasbih"><span class="num"><svg class="i" style="width:16px;height:16px"><use href="#i-beads"/></svg></span><span class="body"><b>المسبحة</b><p>عدّاد تسبيح بسيط</p></span><span class="chev">‹</span></a>' +
+        '<a class="item" href="#/zakat"><span class="num"><svg class="i" style="width:16px;height:16px"><use href="#i-compass"/></svg></span><span class="body"><b>حساب الزكاة</b><p>النقد والذهب والفضة والنصاب</p></span><span class="chev">‹</span></a>' +
       '</div>' +
       '<h2 class="section">تثبيت التطبيق</h2>' +
       '<div class="card tight"><p class="small" style="margin:0;line-height:1.9">افتح الرابط في كروم على الموبايل، واضغط النقط الثلاثة فوق يمين ← «إضافة إلى الشاشة الرئيسية». هيبقى أيقونة على الشاشة ويفتح زي أي تطبيق، ويشتغل من غير نت.</p></div>' +
@@ -599,7 +601,7 @@
       '<h2 class="section">المسبحة</h2>' +
       '<div class="tasbih-tap" id="tap"><div><div class="n" id="tcount">' + st.count + '</div><div class="h" id="ttarget">من ' + st.target + '</div></div></div>' +
       '<div class="seg" style="margin-top:16px">' +
-        [33, 99, 100].map(function (n) { return '<button class="btn' + (st.target === n ? ' on' : '') + '" data-target="' + n + '">' + n + '</button>'; }).join('') +
+        [33, 99, 100, 500, 1000].map(function (n) { return '<button class="btn' + (st.target === n ? ' on' : '') + '" data-target="' + n + '">' + n + '</button>'; }).join('') +
       '</div>' +
       '<button class="btn block" id="resetTasbih" style="margin-top:12px">تصفير</button>' +
       '<p class="footnote">اضغط في الدايرة كل ما تسبّح. الرقم محفوظ لو قفلت التطبيق.</p>';
@@ -830,6 +832,123 @@
     });
   }
 
+
+  /* ---------- Zakat ---------- */
+  var ZAKAT_KEY = 'sakina.zakat.v1';
+  function zakatState() {
+    return load(ZAKAT_KEY, {
+      cash: '', bank: '', goldG: '', goldK: '21', goldPrice: '', silverG: '', silverPrice: '',
+      invest: '', owedToMe: '', debts: '', shortTerm: '', nisab: 'silver'
+    });
+  }
+  function num(v) { var n = parseFloat(String(v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
+
+  function zakatCalc(z) {
+    var Z = S.ZAKAT;
+    var gold24 = num(z.goldG) * (num(z.goldK) / 24);
+    var goldVal = gold24 * num(z.goldPrice);
+    var silverVal = num(z.silverG) * num(z.silverPrice);
+    var assets = num(z.cash) + num(z.bank) + goldVal + silverVal + num(z.invest) + num(z.owedToMe);
+    var liabilities = num(z.debts) + num(z.shortTerm);
+    var net = Math.max(0, assets - liabilities);
+    var goldNisabVal = Z.goldNisabG * num(z.goldPrice);
+    var silverNisabVal = Z.silverNisabG * num(z.silverPrice);
+    var useGold = z.nisab === 'gold';
+    var nisabVal = useGold ? goldNisabVal : silverNisabVal;
+    var hasPrices = useGold ? num(z.goldPrice) > 0 : num(z.silverPrice) > 0;
+    var reached = hasPrices && net >= nisabVal;
+    return {
+      goldVal: goldVal, silverVal: silverVal, assets: assets, liabilities: liabilities, net: net,
+      nisabVal: nisabVal, useGold: useGold, hasPrices: hasPrices, reached: reached,
+      zakat: reached ? net * Z.rate : 0
+    };
+  }
+
+  function money(n) {
+    var v = Math.round(n * 100) / 100;
+    return v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+
+  function zakatView() {
+    var z = zakatState();
+    function field(id, label, hint, val) {
+      return '<label style="display:block;margin-bottom:12px"><span class="small muted" style="display:block;margin-bottom:5px">' + label +
+        (hint ? ' <span style="opacity:.7">— ' + hint + '</span>' : '') + '</span>' +
+        '<input class="input" inputmode="decimal" data-z="' + id + '" value="' + esc(val) + '" placeholder="0"></label>';
+    }
+    view.innerHTML = '<a class="back" href="#/more">› المزيد</a>' +
+      '<h2 class="section">حساب الزكاة</h2>' +
+      '<div class="card">' +
+        field('cash', 'كاش في إيدك', 'المحفظة أو البيت', z.cash) +
+        field('bank', 'فلوس في البنك', 'كل الحسابات', z.bank) +
+        field('goldG', 'وزن الذهب (جرام)', '', z.goldG) +
+        '<div style="display:flex;gap:10px;margin-bottom:12px">' +
+          '<label style="flex:1"><span class="small muted" style="display:block;margin-bottom:5px">العيار</span>' +
+          '<select class="input" data-z="goldK">' + ['24', '22', '21', '18', '14'].map(function (k) {
+            return '<option value="' + k + '"' + (String(z.goldK) === k ? ' selected' : '') + '>' + k + '</option>';
+          }).join('') + '</select></label>' +
+          '<label style="flex:1"><span class="small muted" style="display:block;margin-bottom:5px">سعر جرام ٢٤ اليوم</span>' +
+          '<input class="input" inputmode="decimal" data-z="goldPrice" value="' + esc(z.goldPrice) + '" placeholder="0"></label>' +
+        '</div>' +
+        field('silverG', 'وزن الفضة (جرام)', '', z.silverG) +
+        field('silverPrice', 'سعر جرام الفضة', '', z.silverPrice) +
+        field('invest', 'أسهم أو استثمارات', 'القيمة السوقية دلوقتي', z.invest) +
+        field('owedToMe', 'فلوس ليك عند ناس', 'ديون مضمونة الرجوع', z.owedToMe) +
+        field('debts', 'ديون عليك', '', z.debts) +
+        field('shortTerm', 'التزامات خلال سنة', 'أقساط أو إيجار مستحق', z.shortTerm) +
+        '<div class="small muted" style="margin:4px 0 6px">النصاب حسب</div>' +
+        '<div class="seg" id="zNisab">' +
+          '<button class="btn' + (z.nisab === 'silver' ? ' on' : '') + '" data-nisab="silver">الفضة (أحوط للفقراء)</button>' +
+          '<button class="btn' + (z.nisab === 'gold' ? ' on' : '') + '" data-nisab="gold">الذهب</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="zResult"></div>' +
+      '<p class="footnote">الأسعار بتتغير كل يوم — اكتب سعر النهارده. النتيجة تقديرية، ولو مالك معقد (شركة، عقار للتجارة، ديون متعثرة) اسأل عالم.</p>';
+
+    function update() {
+      var st = zakatState();
+      var r = zakatCalc(st);
+      var box = document.getElementById('zResult');
+      var nisabLine = r.hasPrices
+        ? 'النصاب: ' + money(r.nisabVal) + ' جنيه (' + (r.useGold ? '٨٥ جرام ذهب' : '٥٩٥ جرام فضة') + ' × السعر اللي كتبته)'
+        : 'اكتب سعر ' + (r.useGold ? 'جرام الذهب' : 'جرام الفضة') + ' عشان نحسب النصاب';
+      var verdict = !r.hasPrices ? '' : (r.reached
+        ? '<div class="countdown" style="margin-top:10px">الزكاة المستحقة: <b>' + money(r.zakat) + ' جنيه</b></div>'
+        : '<div class="countdown" style="margin-top:10px">مالك أقل من النصاب — مفيش زكاة</div>');
+      box.innerHTML = '<div class="card">' +
+        '<div class="row"><span class="small muted">إجمالي اللي معاك</span><span>' + money(r.assets) + ' جنيه</span></div>' +
+        '<div class="row" style="margin-top:6px"><span class="small muted">اللي عليك</span><span>' + money(r.liabilities) + ' جنيه</span></div>' +
+        '<div class="row" style="margin-top:6px"><span class="small muted">الصافي</span><b>' + money(r.net) + ' جنيه</b></div>' +
+        '<div class="small muted" style="margin-top:10px">' + nisabLine + '</div>' +
+        verdict +
+        '</div>';
+    }
+
+    view.querySelectorAll('[data-z]').forEach(function (el) {
+      el.addEventListener('input', function () {
+        var st = zakatState();
+        st[el.getAttribute('data-z')] = el.value;
+        save(ZAKAT_KEY, st);
+        update();
+      });
+      el.addEventListener('change', function () {
+        var st = zakatState();
+        st[el.getAttribute('data-z')] = el.value;
+        save(ZAKAT_KEY, st);
+        update();
+      });
+    });
+    view.querySelectorAll('[data-nisab]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var st = zakatState();
+        st.nisab = b.getAttribute('data-nisab');
+        save(ZAKAT_KEY, st);
+        render();
+      });
+    });
+    update();
+  }
+
   /* ---------- audio ---------- */
   var audioEl = null;
   var audioState = { active: false, playing: false, surah: 0, idx: 0, seq: false, label: '' };
@@ -969,6 +1088,7 @@
       else quranSurahView(qp, qa.indexOf('a=') === 0 ? qa.slice(2) : null);
     }
     else if (root === 'more') { setTab('more'); moreView(); }
+    else if (root === 'zakat') { setTab('more'); zakatView(); }
     else if (root === 'cities') { setTab('more'); citiesView(); }
     else if (root === 'qibla') { setTab('home'); qiblaView(); }
     else if (root === 'tasbih') { setTab('home'); tasbihView(); }
