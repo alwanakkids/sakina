@@ -286,7 +286,7 @@
     }).join('') +
       '<a class="card" href="#/duas" style="text-decoration:none;color:inherit;display:block">' +
       '<div class="row"><div><div style="font-weight:600;font-size:16px">أدعية مختارة</div>' +
-      '<div class="small muted">من القرآن والسنة — مع مصدر كل دعاء</div></div><span class="badge">' + S.DUAS.reduce(function (a, c) { return a + c.items.length; }, 0) + '</span></div></a>';
+      '<div class="small muted">من القرآن والسنة — مع مصدر كل دعاء</div></div><span class="badge">' + S.DUAS.reduce(function (a, c) { return a + c.items.length; }, 0) + ' دعاء</span></div></a>';
   }
 
   function duasView() {
@@ -915,6 +915,10 @@
       var verdict = !r.hasPrices ? '' : (r.reached
         ? '<div class="countdown" style="margin-top:10px">الزكاة المستحقة: <b>' + money(r.zakat) + ' جنيه</b></div>'
         : '<div class="countdown" style="margin-top:10px">مالك أقل من النصاب — مفيش زكاة</div>');
+      var bar = document.getElementById('zBar');
+      if (!bar) { bar = document.createElement('div'); bar.id = 'zBar'; bar.className = 'player'; document.body.appendChild(bar); }
+      bar.innerHTML = '<div class="pinfo"><b>الصافي: ' + money(r.net) + ' جنيه</b><span class="small muted">' +
+        (r.reached ? 'الزكاة: ' + money(r.zakat) + ' جنيه' : (r.hasPrices ? 'أقل من النصاب' : 'اكتب سعر ' + (r.useGold ? 'الذهب' : 'الفضة'))) + '</span></div>';
       box.innerHTML = '<div class="card">' +
         '<div class="row"><span class="small muted">إجمالي اللي معاك</span><span>' + money(r.assets) + ' جنيه</span></div>' +
         '<div class="row" style="margin-top:6px"><span class="small muted">اللي عليك</span><span>' + money(r.liabilities) + ' جنيه</span></div>' +
@@ -1059,6 +1063,8 @@
 
   function render() {
     clearTimers();
+    var zb = document.getElementById('zBar');
+    if (zb) zb.remove();
     var hash = location.hash.replace(/^#\/?/, '') || 'home';
     var parts = hash.split('/');
     var root = parts[0] || 'home';
