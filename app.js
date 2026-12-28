@@ -413,7 +413,10 @@
       '</div><div class="small muted">علّم كل يوم اللي خلصته — محفوظ على جهازك</div></div><span class="moonbig"><svg><use href="#i-moon"/></svg></span></div></section>' +
       '<h2 class="section">الثلاثين يوم</h2>' +
       '<div class="daygrid">' + cells + '</div>' +
-      '<p class="footnote">اضغط على أي يوم تفتح قائمته.</p>';
+      '<h2 class="section">كل يوم فيه</h2>' +
+      '<div class="card tight"><div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      S.RAMADAN_ITEMS.map(function (it) { return '<span class="badge" style="font-size:12.5px;padding:6px 11px">' + it.label + '</span>'; }).join('') +
+      '</div><p class="small muted" style="margin:10px 0 0">اضغط على أي يوم تفتح قائمته وتعلّم اللي خلصته.</p></div>';
     view.querySelectorAll('[data-day]').forEach(function (b) {
       b.addEventListener('click', function () { location.hash = '#/ramadan/' + b.getAttribute('data-day'); });
     });
