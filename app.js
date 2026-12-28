@@ -15,7 +15,7 @@
   }
 
   var SET_KEY = 'sakina.settings.v1';
-  var settings = Object.assign({ city: 'cairo', method: 'egypt', asr: 'shafi', lat: null, lon: null, tz: null, label: null }, load(SET_KEY, {}));
+  var settings = Object.assign({ city: 'cairo', method: 'egypt', asr: 'shafi', lat: null, lon: null, tz: null, label: null, theme: 'dark', fs: 1 }, load(SET_KEY, {}));
 
   function currentCity() {
     if (settings.lat !== null && settings.lon !== null) {
@@ -27,6 +27,14 @@
   function deviceTz() {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo'; }
     catch (e) { return 'Africa/Cairo'; }
+  }
+
+  function applyLook() {
+    document.documentElement.setAttribute('data-theme', settings.theme === 'light' ? 'light' : 'dark');
+    var z = Number(settings.fs) || 1;
+    document.body.style.zoom = z === 1 ? '' : String(z);
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', settings.theme === 'light' ? '#f4efe4' : '#0a1220');
   }
 
   /* ---------- dates ---------- */
@@ -176,6 +184,13 @@
     var x = Math.cos(lat * D2R) * Math.tan(kLat * D2R) - Math.sin(lat * D2R) * Math.cos(dLon);
     var b = Math.atan2(y, x) / D2R;
     return (b + 360) % 360;
+  }
+
+  function kaabaDistanceKm(lat, lon) {
+    var R = 6371, kLat = 21.4225, kLon = 39.8262;
+    var dLat = (kLat - lat) * D2R, dLon = (kLon - lon) * D2R;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat * D2R) * Math.cos(kLat * D2R) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
   /* ---------- ramadan ---------- */
@@ -475,16 +490,44 @@
           '<button class="btn' + (settings.asr === 'shafi' ? ' on' : '') + '" data-asr="shafi">شافعي (الجمهور)</button>' +
           '<button class="btn' + (settings.asr === 'hanafi' ? ' on' : '') + '" data-asr="hanafi">حنفي</button></div></div>' +
       '</div>' +
+      '<h2 class="section">الشكل</h2>' +
+      '<div class="card">' +
+        '<div class="small muted">الوضع</div>' +
+        '<div class="seg" id="themes">' +
+          '<button class="btn' + (settings.theme !== 'light' ? ' on' : '') + '" data-theme-set="dark">غامق</button>' +
+          '<button class="btn' + (settings.theme === 'light' ? ' on' : '') + '" data-theme-set="light">فاتح</button>' +
+        '</div>' +
+        '<div class="small muted" style="margin-top:14px">حجم الخط</div>' +
+        '<div class="seg" id="fonts">' +
+          [[0.9, 'أ صغير'], [1, 'أ عادي'], [1.12, 'أ كبير'], [1.25, 'أ أكبر']].map(function (o) {
+            return '<button class="btn' + (Number(settings.fs) === o[0] ? ' on' : '') + '" data-fs="' + o[0] + '">' + o[1] + '</button>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
       '<h2 class="section">أدوات</h2>' +
       '<div class="list">' +
         '<a class="item" href="#/qibla"><span class="num"><svg class="i" style="width:16px;height:16px"><use href="#i-compass"/></svg></span><span class="body"><b>اتجاه القبلة</b><p>من إحداثيات مكانك</p></span><span class="chev">‹</span></a>' +
         '<a class="item" href="#/tasbih"><span class="num"><svg class="i" style="width:16px;height:16px"><use href="#i-beads"/></svg></span><span class="body"><b>المسبحة</b><p>عدّاد تسبيح بسيط</p></span><span class="chev">‹</span></a>' +
+        '<a class="item" href="#/names"><span class="num">٩٩</span><span class="body"><b>أسماء الله الحسنى</b><p>٩٩ اسم بمعانيها</p></span><span class="chev">‹</span></a>' +
+        '<a class="item" href="#/khitma"><span class="num"><svg class="i" style="width:16px;height:16px"><use href="#i-book"/></svg></span><span class="body"><b>الختمة</b><p>خطة ٣٠ أو ٦٠ يوم وتتبع التقدم</p></span><span class="chev">‹</span></a>' +
         '<a class="item" href="#/zakat"><span class="num"><svg class="i" style="width:16px;height:16px"><use href="#i-compass"/></svg></span><span class="body"><b>حساب الزكاة</b><p>النقد والذهب والفضة والنصاب</p></span><span class="chev">‹</span></a>' +
       '</div>' +
       '<h2 class="section">تثبيت التطبيق</h2>' +
       '<div class="card tight"><p class="small" style="margin:0;line-height:1.9">افتح الرابط في كروم على الموبايل، واضغط النقط الثلاثة فوق يمين ← «إضافة إلى الشاشة الرئيسية». هيبقى أيقونة على الشاشة ويفتح زي أي تطبيق، ويشتغل من غير نت.</p></div>' +
       '<p class="footnote">سكينة — تطبيق مواقيت وأذكار ومناسك. كل حاجة فيه محسوبة ومحفوظة على جهازك، ويشتغل بدون إنترنت بعد أول فتحة.</p>';
 
+    view.querySelectorAll('[data-theme-set]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        settings.theme = b.getAttribute('data-theme-set');
+        save(SET_KEY, settings); render();
+      });
+    });
+    view.querySelectorAll('[data-fs]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        settings.fs = Number(b.getAttribute('data-fs')) || 1;
+        save(SET_KEY, settings); render();
+      });
+    });
     view.querySelectorAll('[data-method]').forEach(function (b) {
       b.addEventListener('click', function () {
         settings.method = b.getAttribute('data-method');
@@ -557,6 +600,7 @@
         '<div class="n">N</div>' +
       '</div>' +
       '<div class="big-deg">' + Math.round(bearing) + '°</div>' +
+      '<p class="small" style="text-align:center;margin:6px 0 0;color:var(--gold-soft)">المسافة للكعبة: ' + kaabaDistanceKm(city.lat, city.lon).toLocaleString('en-US') + ' كم</p>' +
       '<p class="small muted" style="text-align:center;margin:6px 0 0">من الشمال، في اتجاه عقارب الساعة — من ' + esc(city.name) + '</p>' +
       '<div class="card tight" style="margin-top:16px"><p class="small" style="margin:0;line-height:1.8">لو البوصلة مش بتتحرك، دوّر الموبايل ببطء على شكل رقم ٨. ولو لسه مش شغالة، وجّه الموبايل بحيث الشمال يبقى عند 0°، والقبلة عند ' + Math.round(bearing) + '°.</p></div>' +
       '<p class="footnote">الاتجاه محسوب من إحداثيات المدينة إلى الكعبة.</p>';
@@ -697,6 +741,8 @@
         '<div><div style="font-weight:600">متابعة القراءة</div><div class="small muted">' + ls.name + ' — آية ' + arNum(last.i + 1) + '</div></div><span class="chev">‹</span></a>';
     }
     box.innerHTML =
+      '<a class="card tight row" href="#/khitma" style="text-decoration:none;color:inherit"><div><div style="font-weight:600">الختمة</div>' +
+      '<div class="small muted">' + (function(){var k=khitmaState();var done=Object.keys(k.done).filter(function(x){return k.done[x];}).length;return 'خطة ' + arNum(k.days) + ' يوم — خلصت ' + arNum(done);})() + '</div></div><span class="chev">‹</span></a>' +
       '<input class="input" id="qSearch" placeholder="دوّر باسم السورة أو بآية…" value="' + esc(quranFilter) + '" autocomplete="off">' +
       resume +
       '<div class="row" style="margin:10px 2px 4px"><span class="small muted" id="qCount"></span><a class="linkbtn" href="#/quran/settings">القارئ: ' + reciterObj().name + '</a></div>' +
@@ -832,6 +878,118 @@
     });
   }
 
+
+  /* ---------- Asma Allah ---------- */
+  var namesFilter = '';
+  function namesView() {
+    var list = window.ASMA || [];
+    view.innerHTML = '<a class="back" href="#/more">› المزيد</a>' +
+      '<h2 class="section">أسماء الله الحسنى</h2>' +
+      '<input class="input" id="nSearch" placeholder="دوّر على اسم أو معنى…" value="' + esc(namesFilter) + '" autocomplete="off">' +
+      '<div class="row" style="margin:10px 2px 6px"><span class="small muted" id="nCount"></span></div>' +
+      '<div id="nList"></div>' +
+      '<p class="footnote">الأسماء ومعانيها من quranapi.misryoum.com — منقولة كما هي.</p>';
+    function draw() {
+      var q = normalizeAr(namesFilter);
+      var items = list.filter(function (x) { return !q || normalizeAr(x.name).indexOf(q) !== -1 || normalizeAr(x.text).indexOf(q) !== -1; });
+      document.getElementById('nCount').textContent = items.length + ' من ' + list.length;
+      document.getElementById('nList').innerHTML = items.map(function (x) {
+        return '<div class="nameitem"><p class="nm">' + esc(x.name) + '</p><p class="mn">' + esc(x.text) + '</p></div>';
+      }).join('') || '<p class="muted small">مفيش نتيجة</p>';
+    }
+    draw();
+    var input = document.getElementById('nSearch');
+    input.addEventListener('input', function () { namesFilter = input.value; draw(); });
+  }
+
+  /* ---------- Khitma ---------- */
+  var KHITMA_KEY = 'sakina.khitma.v1';
+  function khitmaState() { return load(KHITMA_KEY, { days: 30, done: {} }); }
+  function globalToRef(g) {
+    ensureOffsets();
+    for (var n = 1; n <= 114; n++) {
+      var start = AYAH_OFFSETS[n - 1];
+      var len = window.QURAN.surahs[n - 1].ayahs.length;
+      if (g <= start + len) return { n: n, i: g - start - 1 };
+    }
+    return { n: 114, i: 5 };
+  }
+  function khitmaPortion(day, days) {
+    var total = 6236;
+    var from = Math.floor((day - 1) * total / days) + 1;
+    var to = Math.floor(day * total / days);
+    if (to < from) to = from;
+    return { from: globalToRef(from), to: globalToRef(to), fromG: from, toG: to };
+  }
+  function khitmaView() {
+    view.innerHTML = '<a class="back" href="#/quran">› المصحف</a><h2 class="section">الختمة</h2><p class="muted small" id="kLoad">بحمّل…</p>';
+    loadQuran(function (err) {
+      if (err || !window.QURAN) {
+        var l = document.getElementById('kLoad');
+        if (l) l.textContent = 'النص مش محمّل. افتح النت مرة واحدة.';
+        return;
+      }
+      drawKhitma();
+    });
+  }
+  function drawKhitma() {
+    var st = khitmaState();
+    var doneCount = Object.keys(st.done).filter(function (k) { return st.done[k]; }).length;
+    var pct = Math.round(doneCount / st.days * 100);
+    var rows = '';
+    for (var d = 1; d <= st.days; d++) {
+      var p = khitmaPortion(d, st.days);
+      var sn = window.QURAN.surahs;
+      var fromName = sn[p.from.n - 1].name, toName = sn[p.to.n - 1].name;
+      var label = fromName + ' ' + arNum(p.from.i + 1) + ' — ' + (p.to.n === p.from.n ? '' : toName + ' ') + arNum(p.to.i + 1);
+      rows += '<div class="kday' + (st.done[d] ? ' done' : '') + '">' +
+        '<span class="knum">' + arNum(d) + '</span>' +
+        '<a class="kbody" href="#/quran/' + p.from.n + '?a=' + p.from.i + '" style="text-decoration:none;color:inherit"><b>' + esc(label) + '</b>' +
+        '<p>' + arNum(p.toG - p.fromG + 1) + ' آية</p></a>' +
+        '<button class="kbtn" data-kday="' + d + '">' + (st.done[d] ? '✓ تم' : 'تم') + '</button></div>';
+    }
+    view.innerHTML = '<a class="back" href="#/quran">› المصحف</a>' +
+      '<h2 class="section">الختمة</h2>' +
+      '<div class="card tight">' +
+        '<div class="row"><div><div style="font-weight:600">' + (doneCount >= st.days ? 'خلصت الختمة' : 'خلصت ' + arNum(doneCount) + ' من ' + arNum(st.days) + ' يوم') + '</div>' +
+        '<div class="small muted">باقي ' + arNum(Math.max(0, st.days - doneCount)) + ' يوم</div></div><span class="badge">' + pct + '%</span></div>' +
+        '<div class="progress"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="seg" style="margin-top:12px">' +
+          [30, 60, 90].map(function (n) { return '<button class="btn' + (st.days === n ? ' on' : '') + '" data-kdays="' + n + '">' + n + ' يوم</button>'; }).join('') +
+        '</div>' +
+        '<div class="row" style="margin-top:10px;gap:8px"><input class="input" id="kCustom" inputmode="numeric" placeholder="عدد أيام تاني" style="flex:1">' +
+        '<button class="btn" id="kSet">ظبط</button></div>' +
+      '</div>' +
+      '<div id="kList">' + rows + '</div>' +
+      '<p class="footnote">التقسيم على عدد الآيات (٦٢٣٦ آية) بالسوا، ومحفوظ على جهازك.</p>';
+
+    view.querySelectorAll('[data-kday]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var state = khitmaState();
+        var d = b.getAttribute('data-kday');
+        state.done[d] = !state.done[d];
+        save(KHITMA_KEY, state);
+        render();
+      });
+    });
+    view.querySelectorAll('[data-kdays]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var state = khitmaState();
+        state.days = parseInt(b.getAttribute('data-kdays'), 10);
+        state.done = {};
+        save(KHITMA_KEY, state);
+        render();
+      });
+    });
+    document.getElementById('kSet').addEventListener('click', function () {
+      var v = parseInt(document.getElementById('kCustom').value, 10);
+      if (!v || v < 1 || v > 365) { toast('اكتب عدد أيام بين ١ و٣٦٥'); return; }
+      var state = khitmaState();
+      state.days = v; state.done = {};
+      save(KHITMA_KEY, state);
+      render();
+    });
+  }
 
   /* ---------- Zakat ---------- */
   var ZAKAT_KEY = 'sakina.zakat.v1';
@@ -1063,6 +1221,7 @@
 
   function render() {
     clearTimers();
+    applyLook();
     var zb = document.getElementById('zBar');
     if (zb) zb.remove();
     var hash = location.hash.replace(/^#\/?/, '') || 'home';
@@ -1077,6 +1236,8 @@
       if (parts[1]) adhkarDetail(parts[1]); else adhkarListView();
     }
     else if (root === 'duas') { setTab('adhkar'); duasView(); }
+    else if (root === 'names') { setTab('more'); namesView(); }
+    else if (root === 'khitma') { setTab('quran'); khitmaView(); }
     else if (root === 'hajj') {
       setTab('hajj');
       if (parts[1]) hajjDetail(parts[1]); else hajjListView();

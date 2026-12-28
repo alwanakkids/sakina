@@ -1,11 +1,12 @@
 /* سكينة — service worker: التطبيق كله محلي، يشتغل بدون إنترنت */
-var CACHE = 'sakina-v13';
+var CACHE = 'sakina-v14';
 var ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './data.js',
+  './names.js',
   './quran.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
